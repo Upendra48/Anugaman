@@ -21,17 +21,13 @@ load_dotenv()
 SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-eb(0bab-$l1fg0)lkzxex9lqw0afh(__4$9=w*h11gwa(7&qdp')
 DEBUG = os.getenv('DEBUG', 'True') == 'True'
 
-# Redis configuration
-REDIS_HOST = os.getenv('REDIS_HOST')
-REDIS_PORT = os.getenv('REDIS_PORT')
-
-CACHES ={
+# Keep login rate-limit counters in process; the app does not require an external cache service.
+CACHES = {
     'default': {
-        'BACKEND': 'django.core.cache.backends.redis.RedisCache', 
-        'LOCATION': f'redis://{REDIS_HOST}:{REDIS_PORT}/1',
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'anugaman',
     }
 }
-RATE_LIMIT_CACHE = 'default'
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -64,8 +60,6 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     'corsheaders',
     'drf_yasg',
-    'django_ratelimit',
-    
     # local apps
     'apps.authentication',
     'apps.boards',
@@ -111,6 +105,9 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
+    'DEFAULT_THROTTLE_RATES': {
+        'login': '10/minute',
+    },
 }
 
 ROOT_URLCONF = 'core.settings.urls'

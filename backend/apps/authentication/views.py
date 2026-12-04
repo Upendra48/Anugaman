@@ -1,10 +1,16 @@
-from rest_framework.decorators import api_view, authentication_classes
+from rest_framework.decorators import (
+    api_view,
+    authentication_classes,
+    throttle_classes,
+)
 from rest_framework.response import Response
 from services.mongo_service import db
 from rest_framework import status
+from rest_framework.throttling import AnonRateThrottle
 
-from django_ratelimit.decorators import ratelimit
 
+class LoginRateThrottle(AnonRateThrottle):
+    scope = "login"
 
 
 @api_view(["GET"])
@@ -54,8 +60,7 @@ def register(request):
     
     
 @api_view(["POST"])
-# Limit login attempts to 10 per minute per IP address
-@ratelimit(key="ip", rate="10/m", method="POST")
+@throttle_classes([LoginRateThrottle])
 def login(request):
     email = request.data.get("email")
     password = request.data.get("password")

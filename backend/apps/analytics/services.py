@@ -1,19 +1,11 @@
-import json
-
 from services.mongo_service import db
-from services.redis_service import dashboard_summary_cache_key, redis_client
 
 jobs_collection = db['jobs']
 
 
 def get_dashboard_summary(user_id):
     user_id = str(user_id)
-    cache_key = dashboard_summary_cache_key(user_id)
-    
-    cached_data = redis_client.get(cache_key)
-    if cached_data:
-        return json.loads(cached_data)
-    
+
     total_jobs = jobs_collection.count_documents(
         {'user_id': user_id}
     )
@@ -43,13 +35,7 @@ def get_dashboard_summary(user_id):
         'offers': offers,
         'rejected': rejected
     }
-    
-    redis_client.setex(
-        cache_key,
-        300,
-        json.dumps(summary)
-    )
-    
+
     return summary
 
 
