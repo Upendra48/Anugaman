@@ -115,13 +115,13 @@ Authorization: Bearer YOUR_ACCESS_TOKEN
 ### Register User
 
 ```http
-POST /api/register/
+POST /api/auth/register/
 ```
 
 ### Login User
 
 ```http
-POST /api/login/
+POST /api/auth/login/
 ```
 
 ### Get Current User
@@ -139,7 +139,7 @@ Protected Route
 ### Get User Boards
 
 ```http
-GET /api/boards/
+GET /api/v1/boards/
 ```
 
 Protected Route 
@@ -149,7 +149,7 @@ Protected Route
 ### Get Board Columns
 
 ```http
-GET /api/boards/{board_id}/columns/
+GET /api/v1/boards/{board_id}/columns/
 ```
 
 Protected Route 
@@ -169,7 +169,7 @@ Protected Route
 ### Create Job Application
 
 ```http
-POST /api/jobs/
+POST /api/v1/jobs/
 ```
 
 Protected Route 
@@ -179,7 +179,7 @@ Protected Route
 ### Get Jobs (Paginated)
 
 ```http
-GET /api/jobs/
+GET /api/v1/jobs/
 ```
 
 Protected Route 
@@ -189,7 +189,7 @@ Protected Route
 ### Update Job
 
 ```http
-PATCH /api/jobs/{job_id}/
+PATCH /api/v1/jobs/{job_id}/
 ```
 
 Protected Route 
@@ -199,7 +199,7 @@ Protected Route
 ### Delete Job
 
 ```http
-DELETE /api/jobs/{job_id}/
+DELETE /api/v1/jobs/{job_id}/
 ```
 
 Protected Route 
