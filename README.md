@@ -68,19 +68,27 @@ cd Anugaman
 
 ---
 
-## 2. Start Docker Containers
+## 2. Configure MongoDB Atlas
+
+In Atlas, allow the IP address your backend will connect from under **Network Access** and create a database user under **Database Access**. Keep the database password private.
+
+Copy `backend/.env.example` to `backend/.env` (or update the existing file), then replace `<db_password>` in `MONGODB_URI` with the database user's password. URL-encode special characters in the password. Set `MONGODB_DB` to the database name you want the application to use. The `.env` file is ignored by Git.
+
+## 3. Start Docker Containers
 
 ```bash
-docker compose up --build
+docker compose --env-file backend/.env -f backend/docker-compose.yml up --build
 ```
 
 ---
 
-## 3. Backend Runs At
+## 4. Backend Runs At
 
 ```bash
-https://anugaman.onrender.com/api/auth/login/
+http://localhost:8000/
 ```
+
+Sign in at `/` to organize applications on a color-coded Kanban board. New users can select **Register here** to open `/register/`. Drag cards between stages, search and filter applications, manage application details, and open the expandable insights panel. Swagger documentation is available at `/api/docs/swagger/`.
 
 ---
 
@@ -107,19 +115,19 @@ Authorization: Bearer YOUR_ACCESS_TOKEN
 ### Register User
 
 ```http
-POST /api/v1/auth/register/
+POST /api/auth/register/
 ```
 
 ### Login User
 
 ```http
-POST /api/v1/auth/login/
+POST /api/auth/login/
 ```
 
 ### Get Current User
 
 ```http
-GET /api/v1/auth/me/
+GET /api/me/
 ```
 
 Protected Route 
@@ -145,6 +153,14 @@ GET /api/v1/boards/{board_id}/columns/
 ```
 
 Protected Route 
+
+### Get a Board
+
+```http
+GET /api/boards/{board_id}/
+```
+
+Protected Route
 
 ---
 
@@ -188,6 +204,40 @@ DELETE /api/v1/jobs/{job_id}/
 
 Protected Route 
 
+### Move Job
+
+```http
+PATCH /api/jobs/{job_id}/move/
+```
+
+Protected Route
+
+## Analytics APIs
+
+### Dashboard Summary
+
+```http
+GET /api/analytics/summary/
+```
+
+### Application Status Distribution
+
+```http
+GET /api/analytics/status-distribution/
+```
+
+### Recent Applications
+
+```http
+GET /api/analytics/recent-applications/
+```
+
+All analytics endpoints require authentication.
+
+## API URLs
+
+Only the current unversioned `/api/...` endpoints are supported. Swagger documentation is served at `/`; `/api/docs/swagger/` remains a documentation alias.
+
 ---
 
 # Redis Cache
@@ -224,7 +274,7 @@ The backend is fully dockerized.
 Run:
 
 ```bash
-docker compose up
+docker compose --env-file backend/.env -f backend/docker-compose.yml up
 ```
 
 ---

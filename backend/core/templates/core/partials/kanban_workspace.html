@@ -1,0 +1,49 @@
+    <section id="workspace" hidden>
+      <div class="workspace-head">
+        <div>
+          <h2 id="boardName">Job Hunt</h2>
+          <p>Track your job applications</p>
+        </div>
+        <div class="button-row">
+          <select id="boardSelect" class="board-select" aria-label="Select board"></select>
+          <button id="refreshButton" class="secondary" type="button">Refresh</button>
+          <button id="addJobButton" type="button">+ Add job</button>
+        </div>
+      </div>
+
+      <div class="board-tools">
+        <div id="boardMeta" class="board-meta">Loading board…</div>
+        <form id="filterForm" class="filters">
+          <input id="searchInput" type="search" placeholder="Search title or company" aria-label="Search jobs">
+          <select id="statusFilter" aria-label="Filter by status"></select>
+          <button type="submit">Search</button>
+        </form>
+      </div>
+
+      <div class="kanban-scroll">
+        <div id="kanbanBoard" class="kanban-board" aria-label="Job application board"></div>
+      </div>
+
+      <details class="panel analytics-panel">
+        <summary>Application insights</summary>
+        <div class="analytics-content">
+          <section aria-label="Application totals">
+            <h3>Summary</h3>
+            <ul>
+              <li>Total applications <strong id="totalJobs">—</strong></li>
+              <li>Interviewing <strong id="interviewingJobs">—</strong></li>
+              <li>Offers <strong id="offerJobs">—</strong></li>
+              <li>Rejected <strong id="rejectedJobs">—</strong></li>
+            </ul>
+          </section>
+          <section>
+            <h3>Status distribution</h3>
+            <ul id="distributionList"><li class="subtle">Loading…</li></ul>
+          </section>
+          <section>
+            <h3>Recent applications</h3>
+            <ul id="recentList"><li class="subtle">Loading…</li></ul>
+          </section>
+        </div>
+      </details>
+    </section>

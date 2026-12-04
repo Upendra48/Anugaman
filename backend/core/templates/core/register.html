@@ -1,0 +1,30 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Create account | Anugaman{% endblock %}
+
+{% block content %}
+  <section class="auth-grid" aria-label="Create an account">
+    <article class="panel auth-panel">
+      <h2>Create an account</h2>
+      <p>Registration also creates your starter job board.</p>
+      <form id="registerForm" class="form-stack">
+        <label>Username
+          <input name="username" autocomplete="username" required>
+        </label>
+        <label>Email
+          <input name="email" type="email" autocomplete="email" required>
+        </label>
+        <label>Password
+          <input name="password" type="password" autocomplete="new-password" minlength="8" required>
+        </label>
+        <button type="submit">Create account</button>
+      </form>
+      <p class="auth-switch">Already have an account? <a href="{% url 'home' %}">Sign in</a></p>
+    </article>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'core/js/register.js' %}" defer></script>
+{% endblock %}

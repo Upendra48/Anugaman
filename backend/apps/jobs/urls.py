@@ -1,19 +1,17 @@
-from django.urls import path
+from django.urls import path, re_path
 
 from .views import(
-    create_job_view,
-    get_job_view,
     get_jobs_view,
-    update_job_view,
-    delete_job_view,
+    job_detail_view,
     move_job_view
 )
 
 urlpatterns = [
     path('', get_jobs_view, name='get_jobs'),
-    path('create/', create_job_view, name='create_job'),
-    path('<str:job_id>/', get_job_view, name='get_job'),
-    path('<str:job_id>/update/', update_job_view, name='update_job'),
-    path('<str:job_id>/delete/', delete_job_view, name='delete_job'),
-    path('<str:job_id>/move/', move_job_view, name='move_job'),
+    re_path(r'^(?P<job_id>[0-9a-fA-F]{24})/$', job_detail_view, name='get_job'),
+    re_path(
+        r'^(?P<job_id>[0-9a-fA-F]{24})/move/$',
+        move_job_view,
+        name='move_job',
+    ),
 ]

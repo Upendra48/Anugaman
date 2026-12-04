@@ -1,0 +1,22 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Anugaman | Job tracker{% endblock %}
+
+{% block top_actions %}
+  <div id="userBox" class="user-box" hidden>
+    <span id="userName" class="user-name"></span>
+    <span id="userInitial" class="user-avatar" aria-hidden="true">A</span>
+  </div>
+  <button id="logoutButton" class="secondary" type="button" hidden>Sign out</button>
+{% endblock %}
+
+{% block content %}
+  {% include "core/partials/login_form.html" %}
+  {% include "core/partials/kanban_workspace.html" %}
+  {% include "core/partials/job_dialogs.html" %}
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'core/js/home.js' %}" defer></script>
+{% endblock %}

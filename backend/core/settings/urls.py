@@ -17,7 +17,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 from django.shortcuts import redirect
-from core.views import health_check
+from core.views import health_check, home, register_page
 from apps.authentication.views import test_db
 
 # Swagger/OpenAPI schema view
@@ -28,29 +28,31 @@ from drf_yasg import openapi
 schema_view = get_schema_view(
     openapi.Info(
         title="Job Tracker API",
-        default_version='v1',
+        default_version='1.0.0',
         description="API documentation for the Job Tracker application",
     ),
     public=True,
     permission_classes=[permissions.AllowAny]
 )
+swagger_ui_view = schema_view.with_ui('swagger', cache_timeout=0)
 
 urlpatterns = [
-    path('', lambda request: redirect('/api/docs/swagger/'), name='home'),
+    path('', home, name='home'),
+    path('register/', register_page, name='register-page'),
     path('admin/', admin.site.urls),
 
-    # versioned API endpoints
-    path('api/v1/auth/', include('apps.authentication.urls')),
-    path('api/v1/boards/', include('apps.boards.urls')),
-    path('api/v1/jobs/', include('apps.jobs.urls')),
-    path('api/v1/analytics/', include('apps.analytics.urls')),
+    # Unversioned API endpoints
+    path('api/', include('apps.authentication.urls')),
+    path('api/boards/', include('apps.boards.urls')),
+    path('api/jobs/', include('apps.jobs.urls')),
+    path('api/analytics/', include('apps.analytics.urls')),
 
     # API endpoint for testing database connection
     path('test-db/', test_db),
 
     # Swagger/OpenAPI schema endpoints
-    path('api/docs/', lambda request: redirect('/api/docs/swagger/'), name='api-docs-root'),
-    path('api/docs/swagger/', schema_view.with_ui('swagger', cache_timeout=0), name='schema-swagger-ui'),
+    path('api/docs/', lambda request: redirect('/'), name='api-docs-root'),
+    path('api/docs/swagger/', swagger_ui_view, name='schema-swagger-ui'),
     path('api/docs/redoc/', schema_view.with_ui('redoc', cache_timeout=0), name='schema-redoc'),
 
     # health check endpoint

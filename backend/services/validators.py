@@ -7,6 +7,9 @@ def validate_job_data(data):
         
     if not data.get('company'):
         errors['company'] = 'Company is required.'
+
+    if not data.get('column_id'):
+        errors['column_id'] = 'Column ID is required.'
     
     salary = data.get('salary')
     if salary:

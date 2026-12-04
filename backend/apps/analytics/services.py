@@ -1,41 +1,39 @@
 import json
 
-from bson import ObjectId
-
 from services.mongo_service import db
-from services.redis_service import redis_client
+from services.redis_service import dashboard_summary_cache_key, redis_client
 
 jobs_collection = db['jobs']
 
+
 def get_dashboard_summary(user_id):
-    
-    cache_key = f'dashboard_summary:{user_id}'
+    user_id = str(user_id)
+    cache_key = dashboard_summary_cache_key(user_id)
     
     cached_data = redis_client.get(cache_key)
     if cached_data:
         return json.loads(cached_data)
     
-    
     total_jobs = jobs_collection.count_documents(
-        {'user_id': ObjectId(user_id)}
-        )
+        {'user_id': user_id}
+    )
     
-    interviewing= jobs_collection.count_documents(
+    interviewing = jobs_collection.count_documents(
         {
-            'user_id': ObjectId(user_id),
+            'user_id': user_id,
             'status': 'interviewing'
         }
     )
     
     offers = jobs_collection.count_documents(
         {
-            'user_id': ObjectId(user_id),
+            'user_id': user_id,
             'status': 'offer'
         }
     )
     
     rejected = jobs_collection.count_documents({
-        'user_id': ObjectId(user_id),
+        'user_id': user_id,
         'status': 'rejected'
     })
     
@@ -54,11 +52,11 @@ def get_dashboard_summary(user_id):
     
     return summary
 
+
 def get_status_distribution(user_id):
-    
-    
+    user_id = str(user_id)
     pipeline = [
-        {'$match': {'user_id': ObjectId(user_id)}},
+        {'$match': {'user_id': user_id}},
         {'$group': {'_id': '$status', 'count': {'$sum': 1}}}
     ]
     
@@ -78,10 +76,10 @@ def get_status_distribution(user_id):
 
 
 def get_recent_applications(user_id):
-    
+    user_id = str(user_id)
     jobs = list(
         jobs_collection.find(
-            {'user_id': ObjectId(user_id)}
+            {'user_id': user_id}
         ).sort('created_at', -1).limit(5)
     )
     
