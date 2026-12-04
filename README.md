@@ -1,316 +1,161 @@
-# Anugaman 
+# Anugaman
 
-A job application tracking backend system built with **Django REST Framework**, **MongoDB**.
+Anugaman is a job application tracker built around a Kanban workflow. This
+repository contains the Django REST Framework backend, which stores user,
+board, column, and job data in MongoDB.
 
-Anugaman helps users manage and track their job applications using a modern Kanban-style workflow.
+## Backend implementation
 
----
+### Kanban data model
 
-# Features
+The backend uses MongoDB collections directly through PyMongo:
 
-- JWT Authentication
-- User Registration & Login
-- Protected API Routes
-- Auto Board Initialization
-- Kanban Board System
-- Job Application Management
-- MongoDB-backed Analytics
-- REST API Backend
-- Dockerized Backend
-- CI/CD with GitHub Actions
-- Scalable Project Architecture
+- `users` stores account details and password hashes.
+- `boards` stores each user's boards.
+- `columns` stores the ordered stages on a board.
+- `jobs` stores applications and their current board, column, status, and order.
 
----
+When a user registers, the backend creates a default **Job Hunt** board with
+these columns: **Wishlist**, **Applied**, **Interviewing**, **Offer**, and
+**Rejected**. A job belongs to a column and board; its status is derived from
+the column's name. Moving a card updates its column, status, and order.
 
-# Tech Stack
+Protected board and job operations use the authenticated user's ID to scope
+MongoDB queries. Board and column ownership is checked before a job can be
+created or moved.
 
-## Backend
-- Django
-- Django REST Framework
-- MongoDB
-- JWT Authentication
-- Docker
-- GitHub Actions
+### Authentication and analytics
 
+Registration and login use the `users` collection. Login returns access and
+refresh JWTs; protected API requests send the access token as a bearer token:
 
----
+```http
+Authorization: Bearer <access-token>
+```
 
-# Project Structure
+The analytics endpoints query MongoDB directly for job totals, status counts,
+and the five most recent applications.
+
+## API reference
+
+All API routes use the unversioned `/api/...` prefix. Board, job, and analytics
+routes require a bearer access token.
+
+### Authentication
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/register/` | Register a user and create their default board |
+| `POST` | `/api/login/` | Log in and receive JWTs |
+| `GET` | `/api/me/` | Get the current authenticated user |
+
+### Boards
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/boards/` | List the current user's boards |
+| `GET` | `/api/boards/{board_id}/` | Get a board |
+| `GET` | `/api/boards/{board_id}/columns/` | List a board's columns in order |
+
+### Jobs
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/jobs/` | List jobs with pagination and optional filters |
+| `POST` | `/api/jobs/` | Create a job in a board column |
+| `GET` | `/api/jobs/{job_id}/` | Get a job |
+| `PUT`, `PATCH` | `/api/jobs/{job_id}/` | Update a job |
+| `DELETE` | `/api/jobs/{job_id}/` | Delete a job |
+| `PATCH` | `/api/jobs/{job_id}/move/` | Move a job to another column and order |
+
+The job list accepts `page`, `limit`, `search` (matches title or company), and
+`status` query parameters. To create a job, provide `title`, `company`, and
+`column_id`; `location`, `salary`, and `description` are optional.
+
+Move a job with a JSON body such as:
+
+```json
+{
+  "target_column_id": "<column-id>",
+  "new_order": 200
+}
+```
+
+#### Move operation
+
+The move service keeps the job document in MongoDB and updates its Kanban
+fields:
+
+1. It looks up the job by its ObjectId and the authenticated user's ID.
+2. It verifies that the target column exists and belongs to a board owned by
+   that user. If either check fails, the service stops without updating the job.
+3. It sets `column_id` to the target column, `status` to the target column name
+   in lowercase, and `order` to the submitted `new_order`.
+4. It reloads the job and returns the formatted job data.
+
+### Analytics
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/analytics/summary/` | Total jobs and counts for interviewing, offers, and rejections |
+| `GET` | `/api/analytics/status-distribution/` | Job counts grouped by status |
+| `GET` | `/api/analytics/recent-applications/` | The five most recent jobs |
+
+Swagger UI is available at `/api/docs/swagger/`; ReDoc is at
+`/api/docs/redoc/`.
+
+## Redis status
+
+**Redis is temporarily removed.** The backend currently reads and writes
+application data and analytics directly to MongoDB; no Redis service or
+`REDIS_HOST` setting is required. Login rate-limit counters use Django's
+in-process cache at 10 requests per minute per IP and are not shared across
+multiple application processes.
+
+## Run locally
+
+Requirements: Docker and a MongoDB database. The Compose file starts the
+backend and a local MongoDB service. To use MongoDB Atlas instead, set
+`MONGODB_URI` to the Atlas driver URI.
+
+Create `backend/.env` with the following variables. Keep real credentials out
+of source control and URL-encode special characters in the MongoDB password.
+
+```dotenv
+MONGODB_URI=mongodb://mongodb:27017
+MONGODB_DB=job_tracker
+SECRET_KEY=replace-with-a-long-random-secret
+JWT_SECRET_KEY=replace-with-a-separate-long-random-secret
+```
+
+For Atlas, replace the local `MONGODB_URI` with the `mongodb+srv://...` URI
+from Atlas **Connect → Drivers**. In Atlas **Network Access**, allow the
+backend's outbound IP addresses. Avoid leaving `0.0.0.0/0` enabled.
+
+From the repository root, start the services:
 
 ```bash
-Anugaman/
-│
-├── backend/
-│   ├── apps/
-│   ├── config/
-│   ├── requirements.txt
-│   └── manage.py
-│
-|
-│
+docker compose --env-file backend/.env -f backend/docker-compose.yml up --build --remove-orphans
+```
+
+The backend is available at `http://localhost:8000/`. The HTML interface is at
+`/`, registration is at `/register/`, and the health check is at `/health/`.
+
+## Project layout
+
+```text
+backend/
+├── apps/
+│   ├── analytics/       # MongoDB-backed dashboard summaries
+│   ├── authentication/  # Registration, login, and JWT validation
+│   ├── boards/          # Board and column queries
+│   └── jobs/            # Job CRUD, filtering, and Kanban moves
+├── core/
+│   └── settings/        # Django settings and URL routing
+├── services/
+│   ├── mongo_service.py # MongoDB client and database selection
+│   └── validators.py   # Request data validation
 ├── docker-compose.yml
-│
-└── README.md
+├── Dockerfile
+└── requirements.txt
 ```
-
----
-
-# Backend Setup
-
-## 1. Clone Repository
-
-```bash
-git clone https://github.com/Upendra48/Anugaman.git
-
-cd Anugaman
-```
-
----
-
-## 2. Configure MongoDB Atlas
-
-In Atlas, allow the IP address your backend will connect from under **Network Access** and create a database user under **Database Access**. Keep the database password private.
-
-Copy `backend/.env.example` to `backend/.env` (or update the existing file), then replace `<db_password>` in `MONGODB_URI` with the database user's password. URL-encode special characters in the password. Set `MONGODB_DB` to the database name you want the application to use. The `.env` file is ignored by Git.
-
-## 3. Start Docker Containers
-
-```bash
-docker compose --env-file backend/.env -f backend/docker-compose.yml up --build
-```
-
----
-
-## 4. Backend Runs At
-
-```bash
-http://localhost:8000/
-```
-
-Sign in at `/` to organize applications on a color-coded Kanban board. New users can select **Register here** to open `/register/`. Drag cards between stages, search and filter applications, manage application details, and open the expandable insights panel. Swagger documentation is available at `/api/docs/swagger/`.
-
----
-
-# Authentication
-
-Authentication uses JWT Tokens.
-
-After login:
-- Access Token is returned
-- Use token in protected routes
-
-Example:
-
-```http
-Authorization: Bearer YOUR_ACCESS_TOKEN
-```
-
----
-
-# API Endpoints
-
-## Authentication APIs
-
-### Register User
-
-```http
-POST /api/auth/register/
-```
-
-### Login User
-
-```http
-POST /api/auth/login/
-```
-
-### Get Current User
-
-```http
-GET /api/me/
-```
-
-Protected Route 
-
----
-
-## Board APIs
-
-### Get User Boards
-
-```http
-GET /api/v1/boards/
-```
-
-Protected Route 
-
----
-
-### Get Board Columns
-
-```http
-GET /api/v1/boards/{board_id}/columns/
-```
-
-Protected Route 
-
-### Get a Board
-
-```http
-GET /api/boards/{board_id}/
-```
-
-Protected Route
-
----
-
-## Job APIs
-
-### Create Job Application
-
-```http
-POST /api/v1/jobs/
-```
-
-Protected Route 
-
----
-
-### Get Jobs (Paginated)
-
-```http
-GET /api/v1/jobs/
-```
-
-Protected Route 
-
----
-
-### Update Job
-
-```http
-PATCH /api/v1/jobs/{job_id}/
-```
-
-Protected Route 
-
----
-
-### Delete Job
-
-```http
-DELETE /api/v1/jobs/{job_id}/
-```
-
-Protected Route 
-
-### Move Job
-
-```http
-PATCH /api/jobs/{job_id}/move/
-```
-
-Protected Route
-
-## Analytics APIs
-
-### Dashboard Summary
-
-```http
-GET /api/analytics/summary/
-```
-
-### Application Status Distribution
-
-```http
-GET /api/analytics/status-distribution/
-```
-
-### Recent Applications
-
-```http
-GET /api/analytics/recent-applications/
-```
-
-All analytics endpoints require authentication.
-
-## API URLs
-
-Only the current unversioned `/api/...` endpoints are supported. Swagger documentation is served at `/`; `/api/docs/swagger/` remains a documentation alias.
-
----
-
-# Data and Caching
-
-MongoDB is the source of truth for application data and analytics. Analytics are
-queried directly from MongoDB; login rate-limit counters use Django's in-process
-cache, so no separate cache service is required.
-
----
-
-# API Testing
-
-API testing is done using Postman.
-
----
-
-# Docker
-
-The backend is fully dockerized.
-
-## Services
-- Django Backend
-- MongoDB
-
-Run:
-
-```bash
-docker compose --env-file backend/.env -f backend/docker-compose.yml up
-```
-
----
-
-# CI/CD
-
-GitHub Actions automatically:
-
-- Installs dependencies
-- Runs backend checks
-- Validates pull requests
-
----
-
-# Branching Strategy
-
-```bash
-main
-develop
-feature/*
-```
-
-## Workflow
-
-1. Create feature branch
-2. Push changes
-3. Open Pull Request
-4. Merge into develop
-5. Merge develop → main
-
----
-
-# Future Improvements
-
-- Analytics Dashboard
-- Drag & Drop Kanban
-- Notifications
-- Resume Uploads
-- AI Resume Analysis
-- Job Search Integration
-
----
-
-# Author
-
-Upendra Raj Joshi
-
-GitHub:
-https://github.com/Upendra48
