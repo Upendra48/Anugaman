@@ -14,7 +14,7 @@ Anugaman helps users manage and track their job applications using a modern Kanb
 - Auto Board Initialization
 - Kanban Board System
 - Job Application Management
-- Redis Caching
+- MongoDB-backed Analytics
 - REST API Backend
 - Dockerized Backend
 - CI/CD with GitHub Actions
@@ -28,7 +28,6 @@ Anugaman helps users manage and track their job applications using a modern Kanb
 - Django
 - Django REST Framework
 - MongoDB
-- Redis
 - JWT Authentication
 - Docker
 - GitHub Actions
@@ -240,19 +239,11 @@ Only the current unversioned `/api/...` endpoints are supported. Swagger documen
 
 ---
 
-# Redis Cache
+# Data and Caching
 
-Redis is used for caching frequently accessed data to improve API performance.
-
-## Cached Features
-- Job Listings
-- Board Data
-- Faster API Responses
-
-## Benefits
-- Reduced database load
-- Faster response time
-- Better scalability
+MongoDB is the source of truth for application data and analytics. Analytics are
+queried directly from MongoDB; login rate-limit counters use Django's in-process
+cache, so no separate cache service is required.
 
 ---
 
@@ -269,7 +260,6 @@ The backend is fully dockerized.
 ## Services
 - Django Backend
 - MongoDB
-- Redis
 
 Run:
 

@@ -21,18 +21,6 @@
 # SECRET_KEY = os.getenv('SECRET_KEY')
 # DEBUG = os.getenv('DEBUG') == 'True'
 
-# # Redis configuration
-# REDIS_HOST = os.getenv('REDIS_HOST')
-# REDIS_PORT = os.getenv('REDIS_PORT')
-
-# CACHES ={
-#     'default': {
-#         'BACKEND': 'django.core.cache.backends.redis.RedisCache',
-#         'LOCATION': f'redis://{REDIS_HOST}:{REDIS_PORT}/1',
-#     }
-# }
-# RATE_LIMIT_CACHE = 'default'
-
 # # Build paths inside the project like this: BASE_DIR / 'subdir'.
 # BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -64,7 +52,6 @@
 #     'rest_framework_simplejwt',
 #     'corsheaders',
 #     'drf_yasg',
-#     'django_ratelimit',
     
 #     # local apps
 #     'apps.authentication',

@@ -8,21 +8,21 @@ from apps.analytics.services import (
     get_recent_applications,
     get_status_distribution,
 )
-from apps.jobs.services import clear_dashboard_cache
-from services.redis_service import dashboard_summary_cache_key
 
 
 class DashboardServiceTests(unittest.TestCase):
-    @patch('apps.analytics.services.redis_client.setex')
-    @patch('apps.analytics.services.redis_client.get', return_value=None)
-    @patch('apps.analytics.services.jobs_collection.count_documents', side_effect=[4, 2, 1, 1])
-    def test_summary_queries_string_user_id_and_caches_shared_key(
-        self, count_documents, get_cache, set_cache
+    @patch(
+        'apps.analytics.services.jobs_collection.count_documents',
+        side_effect=[4, 2, 1, 1, 5, 3, 2, 0],
+    )
+    def test_summary_reads_current_counts_from_mongodb_each_request(
+        self, count_documents
     ):
         user_id = ObjectId('507f1f77bcf86cd799439011')
         user_id_value = str(user_id)
 
         summary = get_dashboard_summary(user_id)
+        updated_summary = get_dashboard_summary(user_id)
 
         self.assertEqual(summary, {
             'total_jobs': 4,
@@ -30,19 +30,22 @@ class DashboardServiceTests(unittest.TestCase):
             'offers': 1,
             'rejected': 1,
         })
+        self.assertEqual(updated_summary, {
+            'total_jobs': 5,
+            'interviewing': 3,
+            'offers': 2,
+            'rejected': 0,
+        })
+
+        expected_queries = [
+            call({'user_id': user_id_value}),
+            call({'user_id': user_id_value, 'status': 'interviewing'}),
+            call({'user_id': user_id_value, 'status': 'offer'}),
+            call({'user_id': user_id_value, 'status': 'rejected'}),
+        ]
         self.assertEqual(
             count_documents.call_args_list,
-            [
-                call({'user_id': user_id_value}),
-                call({'user_id': user_id_value, 'status': 'interviewing'}),
-                call({'user_id': user_id_value, 'status': 'offer'}),
-                call({'user_id': user_id_value, 'status': 'rejected'}),
-            ],
-        )
-        set_cache.assert_called_once()
-        self.assertEqual(
-            set_cache.call_args.args[0],
-            dashboard_summary_cache_key(user_id_value),
+            expected_queries + expected_queries,
         )
 
     @patch('apps.analytics.services.jobs_collection.aggregate', return_value=[])
@@ -62,11 +65,3 @@ class DashboardServiceTests(unittest.TestCase):
             {'$match': {'user_id': user_id_value}},
         )
         self.assertEqual(find_jobs.call_args.args[0], {'user_id': user_id_value})
-
-    @patch('apps.jobs.services.redis_client.delete')
-    def test_job_updates_invalidate_dashboard_summary_cache(self, delete_cache):
-        user_id = ObjectId('507f1f77bcf86cd799439011')
-
-        clear_dashboard_cache(user_id)
-
-        delete_cache.assert_called_once_with(dashboard_summary_cache_key(user_id))
