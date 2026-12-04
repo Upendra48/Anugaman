@@ -182,24 +182,29 @@ STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [BASE_DIR / 'core' / 'static']
 
-# for logging
+# Emit logs to the container console so production does not depend on a local log directory.
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
-    
-    'handlers':{
-        'file':{
+
+    'handlers': {
+        'console': {
             'level': 'INFO',
-            'class': 'logging.FileHandler',
-            'filename': 'logs/app.log',
+            'class': 'logging.StreamHandler',
+            'stream': 'ext://sys.stdout',
         },
     },
-    
-    'loggers':{
-        'django':{
-            'handlers': ['file'],
+
+    'root': {
+        'handlers': ['console'],
+        'level': 'INFO',
+    },
+
+    'loggers': {
+        'django': {
+            'handlers': ['console'],
             'level': 'INFO',
-            'propagate': True,
+            'propagate': False,
         },
     },
 }
