@@ -1,0 +1,50 @@
+  <dialog id="createDialog">
+    <h3>Add an application</h3>
+    <form id="createJobForm" class="form-stack">
+      <label>Job title<input name="title" required maxlength="160"></label>
+      <label>Company<input name="company" required maxlength="160"></label>
+      <label>Location<input name="location" maxlength="160"></label>
+      <label>Salary<input name="salary" type="number" min="0" step="1"></label>
+      <label>Board column<select id="createColumn" name="column_id" required></select></label>
+      <label>Description<textarea name="description"></textarea></label>
+      <div class="dialog-actions">
+        <button id="cancelCreate" class="secondary" type="button">Cancel</button>
+        <button type="submit">Save application</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="editDialog">
+    <h3>Edit application</h3>
+    <form id="editJobForm" class="form-stack">
+      <input name="job_id" type="hidden">
+      <label>Job title<input name="title" required maxlength="160"></label>
+      <label>Company<input name="company" required maxlength="160"></label>
+      <label>Location<input name="location" maxlength="160"></label>
+      <label>Salary<input name="salary" type="number" min="0" step="1"></label>
+      <label>Description<textarea name="description"></textarea></label>
+      <div class="dialog-actions">
+        <button id="cancelEdit" class="secondary" type="button">Cancel</button>
+        <button type="submit">Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="moveDialog">
+    <h3>Move application</h3>
+    <form id="moveJobForm" class="form-stack">
+      <input name="job_id" type="hidden">
+      <label>Move to column<select id="moveColumn" name="target_column_id" required></select></label>
+      <label>Order<input name="new_order" type="number" step="1" required></label>
+      <div class="dialog-actions">
+        <button id="cancelMove" class="secondary" type="button">Cancel</button>
+        <button type="submit">Move application</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="detailsDialog">
+    <h3>Application details</h3>
+    <pre id="detailsContent"></pre>
+    <div class="dialog-actions"><button id="closeDetails" class="secondary" type="button">Close</button></div>
+  </dialog>

@@ -1,5 +1,3 @@
-from urllib import request
-
 from rest_framework.decorators import api_view, authentication_classes
 from rest_framework.response import Response
 from rest_framework import status
@@ -18,43 +16,62 @@ from .services import(
 )
 
 
-
-# create job endpoint
-@api_view(['POST'])
-@authentication_classes([])
-@jwt_required
-def create_job_view(request):
-    
-    # Validate input data
+def _create_job_response(request):
     errors = validate_job_data(request.data)
-    if errors: 
-        return Response({'success': False,'error': errors}, status=status.HTTP_400_BAD_REQUEST)
-    
+    if errors:
+        return Response(
+            {'success': False, 'error': errors},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
     result = create_job(request.data, request.user['_id'])
-    
-    if 'error' in result:
-        return Response(result, status=status.HTTP_400_BAD_REQUEST)
-    
+    if isinstance(result, tuple):
+        return Response(
+            {'error': result[1]},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
     return Response(result, status=status.HTTP_201_CREATED)
 
 
-@api_view(['GET'])
+@api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
 @authentication_classes([])
 @jwt_required
-def get_job_view(request, job_id):
-    
+def job_detail_view(request, job_id):
+    if request.method == 'GET':
+        return _get_job_response(request, job_id)
+    if request.method in ('PUT', 'PATCH'):
+        return _update_job_response(request, job_id)
+    return _delete_job_response(request, job_id)
+
+
+def _get_job_response(request, job_id):
     job = get_job(job_id, request.user['_id'])
-    
     if not job:
         return Response({'error': 'Job not found'}, status=status.HTTP_404_NOT_FOUND)
-    
     return Response(job, status=status.HTTP_200_OK)
 
 
-@api_view(['GET'])
+def _update_job_response(request, job_id):
+    job = update_job(job_id, request.data, request.user['_id'])
+    if not job:
+        return Response({'error': 'Job not found'}, status=status.HTTP_404_NOT_FOUND)
+    return Response(job, status=status.HTTP_200_OK)
+
+
+def _delete_job_response(request, job_id):
+    deleted, message = delete_job(job_id, request.user['_id'])
+    if not deleted:
+        return Response({'error': message}, status=status.HTTP_404_NOT_FOUND)
+    return Response({'message': message}, status=status.HTTP_200_OK)
+
+
+@api_view(['GET', 'POST'])
 @authentication_classes([])
 @jwt_required
 def get_jobs_view(request):
+    if request.method == 'POST':
+        return _create_job_response(request)
+
     page = int(
         request.query_params.get('page', 1)
     )
@@ -76,32 +93,6 @@ def get_jobs_view(request):
     )
     
     return Response(data, status=status.HTTP_200_OK)
-
-
-@api_view(['PUT'])
-@authentication_classes([])
-@jwt_required
-def update_job_view(request, job_id):
-    
-    job = update_job(job_id, request.data, request.user['_id'])
-    
-    if not job:
-        return Response({'error': 'Job not found'}, status=status.HTTP_404_NOT_FOUND)
-    
-    return Response(job, status=status.HTTP_200_OK)
-
-
-@api_view(['DELETE'])
-@authentication_classes([])
-@jwt_required
-def delete_job_view(request, job_id):
-    
-    deleted = delete_job(job_id, request.user['_id'])
-    
-    if not deleted:
-        return Response({'error': 'Job not found'}, status=status.HTTP_404_NOT_FOUND)
-    
-    return Response({'message': 'Job deleted successfully'}, status=status.HTTP_200_OK)
 
 
 @api_view(['PATCH'])

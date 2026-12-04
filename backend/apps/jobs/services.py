@@ -5,7 +5,7 @@ from bson import ObjectId
 
 from services.mongo_service import db
 
-from services.redis_service import redis_client
+from services.redis_service import dashboard_summary_cache_key, redis_client
 
 jobs_collection = db['jobs']
 columns_collection = db['columns']
@@ -242,4 +242,4 @@ def move_job(job_id, target_column_id, new_order, user_id):
 
 # to clear cache when job status changes
 def clear_dashboard_cache(user_id):
-    redis_client.delete(f'dashboard_summary_{user_id}')
+    redis_client.delete(dashboard_summary_cache_key(user_id))

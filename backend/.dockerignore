@@ -1,5 +1,10 @@
 venv/
+.venv/
 __pycache__/
 *.pyc
 .env
 .git
+db.sqlite3
+logs/
+staticfiles/
+.pytest_cache/
