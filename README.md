@@ -47,7 +47,20 @@ routes require a bearer access token.
 | --- | --- | --- |
 | `POST` | `/api/register/` | Register a user and create their default board |
 | `POST` | `/api/login/` | Log in and receive JWTs |
+| `POST` | `/api/token/refresh/` | Exchange a refresh token for a new access token |
 | `GET` | `/api/me/` | Get the current authenticated user |
+
+Protected endpoints accept **access tokens only**. Send a refresh token to
+`/api/token/refresh/` in a JSON body:
+
+```json
+{
+  "refresh_token": "<refresh-token>"
+}
+```
+
+The response contains a new `access_token`; refresh tokens cannot be used to
+call board, job, or analytics endpoints directly.
 
 ### Boards
 
@@ -119,27 +132,47 @@ backend and a local MongoDB service. To use MongoDB Atlas instead, set
 `MONGODB_URI` to the Atlas driver URI.
 
 Create `backend/.env` with the following variables. Keep real credentials out
-of source control and URL-encode special characters in the MongoDB password.
+of source control and URL-encode special characters in MongoDB credentials.
+Generate separate strong random values for `SECRET_KEY` and `JWT_SECRET_KEY`;
+both are required for startup.
 
 ```dotenv
-MONGODB_URI=mongodb://mongodb:27017
+MONGODB_URI=mongodb+srv://<database-user>:<encoded-password>@<cluster-host>/
 MONGODB_DB=job_tracker
 SECRET_KEY=replace-with-a-long-random-secret
 JWT_SECRET_KEY=replace-with-a-separate-long-random-secret
 ```
 
-For Atlas, replace the local `MONGODB_URI` with the `mongodb+srv://...` URI
-from Atlas **Connect → Drivers**. In Atlas **Network Access**, allow the
-backend's outbound IP addresses. Avoid leaving `0.0.0.0/0` enabled.
+For Atlas, use the `mongodb+srv://...` URI from Atlas **Connect → Drivers**. In
+Atlas **Network Access**, allow the backend's outbound IP addresses. Avoid
+leaving `0.0.0.0/0` enabled.
 
-From the repository root, start the services:
+For Atlas, start the backend from the repository root:
 
 ```bash
 docker compose --env-file backend/.env -f backend/docker-compose.yml up --build --remove-orphans
 ```
 
+For local MongoDB instead, set `MONGO_INITDB_ROOT_USERNAME` and
+`MONGO_INITDB_ROOT_PASSWORD` in `backend/.env`, set `MONGODB_URI` to
+`mongodb://<encoded-user>:<encoded-password>@mongodb:27017/?authSource=admin`,
+and enable the local profile:
+
+```bash
+docker compose --profile local --env-file backend/.env -f backend/docker-compose.yml up --build --remove-orphans
+```
+
+The local MongoDB service requires credentials and is not published to the
+host. Compose has development-only local credentials; override both values and
+update `MONGODB_URI` together before storing persistent or sensitive data.
+Existing MongoDB volumes created without authentication need a careful
+migration before switching to authenticated access; do not delete the volume
+if it contains data you need.
+
 The backend is available at `http://localhost:8000/`. The HTML interface is at
 `/`, registration is at `/register/`, and the health check is at `/health/`.
+Local Compose disables HTTPS redirection because Gunicorn serves plain HTTP;
+production keeps the redirect enabled behind Render's HTTPS proxy.
 
 ## Project layout
 

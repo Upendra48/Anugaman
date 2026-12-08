@@ -1,13 +1,11 @@
 import jwt
 import datetime
-import os
-
 from django.conf import settings
 from dotenv import load_dotenv
 
 load_dotenv()
 
-SECRET_KEY = os.getenv("JWT_SECRET_KEY") or os.getenv("SECRET_KEY") or settings.SECRET_KEY
+SECRET_KEY = settings.JWT_SECRET_KEY
 
 def generate_access_token(user_id):
     payload = {
