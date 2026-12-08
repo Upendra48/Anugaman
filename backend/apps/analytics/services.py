@@ -65,7 +65,8 @@ def get_recent_applications(user_id):
     user_id = str(user_id)
     jobs = list(
         jobs_collection.find(
-            {'user_id': user_id}
+            {'user_id': user_id},
+            {'_id': 1, 'title': 1, 'company': 1, 'status': 1},
         ).sort('created_at', -1).limit(5)
     )
     

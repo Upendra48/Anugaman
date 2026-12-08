@@ -24,6 +24,35 @@ Protected board and job operations use the authenticated user's ID to scope
 MongoDB queries. Board and column ownership is checked before a job can be
 created or moved.
 
+### Resume tracking
+
+I added resume tracking because I kept forgetting which resume version I used
+for a particular role. Each application can have its own optional PDF, so
+opening that job card's details lets me review the exact resume associated
+with the application.
+
+#### Storage and preview flow
+
+The create-job endpoint accepts the optional file as `multipart/form-data`.
+The backend checks that it has a `.pdf` filename, contains a PDF signature, and
+is no larger than 5 MiB. It then reads the upload as bytes and stores them in
+the job document's `resume_pdf` field in MongoDB. PyMongo encodes those Python
+bytes as BSON binary data. The file is embedded in the job document; it is not
+stored in GridFS, a local media directory, or a separate file service.
+
+Job list and detail responses return only the `has_resume` flag, not the PDF
+bytes. The binary field is excluded from normal job queries so listing jobs
+doesn't load the file contents. To view a resume, the browser requests
+`GET /api/jobs/{job_id}/resume/` with the user's bearer access token. The API
+checks both the job ID and authenticated user ID, then responds with the PDF
+as `application/pdf` and private, no-store caching headers.
+
+The frontend reads that response as a JavaScript `Blob`, creates a temporary
+object URL, and loads it into the details dialog's PDF `iframe`. The browser's
+built-in PDF viewer renders the document; the project does not add a
+third-party PDF viewing library. The temporary object URL is revoked when the
+details dialog closes.
+
 ### Authentication and analytics
 
 Registration and login use the `users` collection. Login returns access and
@@ -75,15 +104,21 @@ call board, job, or analytics endpoints directly.
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/jobs/` | List jobs with pagination and optional filters |
-| `POST` | `/api/jobs/` | Create a job in a board column |
+| `POST` | `/api/jobs/` | Create a job, optionally with a resume PDF |
 | `GET` | `/api/jobs/{job_id}/` | Get a job |
 | `PUT`, `PATCH` | `/api/jobs/{job_id}/` | Update a job |
 | `DELETE` | `/api/jobs/{job_id}/` | Delete a job |
 | `PATCH` | `/api/jobs/{job_id}/move/` | Move a job to another column and order |
+| `GET` | `/api/jobs/{job_id}/resume/` | View the job's attached resume PDF |
 
 The job list accepts `page`, `limit`, `search` (matches title or company), and
 `status` query parameters. To create a job, provide `title`, `company`, and
-`column_id`; `location`, `salary`, and `description` are optional.
+`column_id`; `location`, `salary`, and `description` are optional. The create
+endpoint accepts `multipart/form-data` when attaching the optional `resume`
+file. Resume uploads must have a `.pdf` filename and PDF signature and must not
+exceed 5 MiB. The returned job includes `has_resume`; retrieve the file through
+the authenticated resume endpoint. Job details in the UI show the attached PDF
+in a preview.
 
 Move a job with a JSON body such as:
 

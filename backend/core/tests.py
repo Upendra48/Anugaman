@@ -15,6 +15,8 @@ class ApiRoutingTests(SimpleTestCase):
         self.assertNotContains(response, 'registerForm')
         self.assertContains(response, 'kanbanBoard')
         self.assertContains(response, 'createDialog')
+        self.assertContains(response, 'name="resume"')
+        self.assertContains(response, 'resumePreview')
         self.assertContains(response, 'id="userBox"')
         self.assertContains(response, 'id="logoutButton"')
         self.assertContains(response, 'API documentation')
@@ -44,6 +46,10 @@ class ApiRoutingTests(SimpleTestCase):
         self.assertEqual(
             resolve('/api/jobs/507f1f77bcf86cd799439011/').view_name,
             'get_job',
+        )
+        self.assertEqual(
+            resolve('/api/jobs/507f1f77bcf86cd799439011/resume/').view_name,
+            'get_job_resume',
         )
         self.assertEqual(
             resolve('/api/jobs/507f1f77bcf86cd799439011/move/').view_name,
@@ -83,6 +89,11 @@ class ApiRoutingTests(SimpleTestCase):
                     '/api/jobs/507f1f77bcf86cd799439011/'
                 )
                 self.assertEqual(response.status_code, 401)
+
+        response = self.client.get(
+            '/api/jobs/507f1f77bcf86cd799439011/resume/'
+        )
+        self.assertEqual(response.status_code, 401)
 
         response = self.client.post('/api/jobs/507f1f77bcf86cd799439011/')
         self.assertEqual(response.status_code, 405)
