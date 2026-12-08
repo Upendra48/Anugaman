@@ -78,7 +78,9 @@
         byId("workspace").hidden = true;
         byId("authPanel").hidden = false;
         byId("userBox").hidden = true;
+        byId("userBox").open = false;
         byId("logoutButton").hidden = true;
+        byId("loginForm").reset();
         if (showMessage) notify("You have signed out.", "success");
       }
 
@@ -104,6 +106,9 @@
         const username = user.username || user.email || "User";
         byId("userName").textContent = username;
         byId("userInitial").textContent = username.trim().charAt(0).toUpperCase();
+        byId("profileName").textContent = username;
+        byId("profileEmail").textContent = user.email || "";
+        byId("profileInitial").textContent = username.trim().charAt(0).toUpperCase();
         byId("userBox").hidden = false;
         byId("logoutButton").hidden = false;
         byId("authPanel").hidden = true;
@@ -561,6 +566,12 @@
       byId("addJobButton").addEventListener("click", () => openCreate());
       byId("refreshButton").addEventListener("click", refreshWorkspace);
       byId("logoutButton").addEventListener("click", () => signOut());
+      document.addEventListener("click", (event) => {
+        const profileMenu = byId("userBox");
+        if (profileMenu.open && !profileMenu.contains(event.target)) {
+          profileMenu.open = false;
+        }
+      });
       byId("cancelCreate").addEventListener("click", () => byId("createDialog").close());
       byId("cancelEdit").addEventListener("click", () => byId("editDialog").close());
       byId("cancelMove").addEventListener("click", () => byId("moveDialog").close());
