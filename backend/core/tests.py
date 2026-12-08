@@ -9,10 +9,16 @@ class ApiRoutingTests(SimpleTestCase):
         self.assertIn('text/html', response['Content-Type'])
         self.assertContains(response, 'Anugaman')
         self.assertContains(response, 'loginForm')
+        self.assertContains(response, 'auth-hero')
+        self.assertContains(response, 'A clearer path through your')
         self.assertContains(response, 'Register here')
         self.assertNotContains(response, 'registerForm')
         self.assertContains(response, 'kanbanBoard')
         self.assertContains(response, 'createDialog')
+        self.assertContains(response, 'id="userBox"')
+        self.assertContains(response, 'id="logoutButton"')
+        self.assertContains(response, 'API documentation')
+        self.assertContains(response, 'Service health')
 
     def test_registration_page_contains_only_registration_form(self):
         response = self.client.get('/register/')
