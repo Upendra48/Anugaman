@@ -14,11 +14,17 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 import os
+from django.core.exceptions import ImproperlyConfigured
 
 # Load environment variables from .env file
 load_dotenv()
 
-SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-eb(0bab-$l1fg0)lkzxex9lqw0afh(__4$9=w*h11gwa(7&qdp')
+SECRET_KEY = os.getenv('SECRET_KEY')
+JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY')
+if not SECRET_KEY:
+    raise ImproperlyConfigured('SECRET_KEY must be configured.')
+if not JWT_SECRET_KEY:
+    raise ImproperlyConfigured('JWT_SECRET_KEY must be configured.')
 DEBUG = os.getenv('DEBUG', 'True') == 'True'
 
 # Keep login rate-limit counters in process; the app does not require an external cache service.

@@ -1,19 +1,15 @@
 import jwt
-import os
 
 from functools import wraps
 from bson import ObjectId
 from django.conf import settings
-from dotenv import load_dotenv
 
 from rest_framework.response import Response
 from rest_framework import status
 
 from services.mongo_service import db
 
-load_dotenv()
-
-SECRET_KEY = os.getenv("JWT_SECRET_KEY") or os.getenv("SECRET_KEY") or settings.SECRET_KEY
+SECRET_KEY = settings.JWT_SECRET_KEY
 
 users_collection = db["users"]
 
@@ -43,6 +39,12 @@ def jwt_required(view_func):
                 SECRET_KEY,
                 algorithms=["HS256"]
             )
+
+            if payload.get("type") != "access":
+                return Response(
+                    {"error": "Invalid token"},
+                    status=status.HTTP_401_UNAUTHORIZED
+                )
 
             user_id = payload["user_id"]
             

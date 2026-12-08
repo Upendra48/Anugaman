@@ -4,8 +4,9 @@ services:
     container_name: django_backend
 
     environment:
-      MONGODB_URI: ${MONGODB_URI:-mongodb://mongodb:27017}
+      MONGODB_URI: ${MONGODB_URI:-mongodb://anugaman_local:local-dev-only-change-this@mongodb:27017/?authSource=admin}
       MONGODB_DB: ${MONGODB_DB:-job_tracker}
+      SECURE_SSL_REDIRECT: "False"
 
     ports:
       - "8000:8000"
@@ -16,15 +17,14 @@ services:
     env_file:
       - .env
 
-    depends_on:
-      - mongodb
-
   mongodb:
+    profiles:
+      - local
     image: mongo:7
     container_name: mongodb
-
-    ports:
-      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-anugaman_local}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-local-dev-only-change-this}
 
     volumes:
       - mongo_data:/data/db

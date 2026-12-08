@@ -4,9 +4,14 @@ from rest_framework.decorators import (
     throttle_classes,
 )
 from rest_framework.response import Response
+from django.conf import settings
+from bson import ObjectId
+from bson.errors import InvalidId
+import jwt
 from services.mongo_service import db
 from rest_framework import status
 from rest_framework.throttling import AnonRateThrottle
+from .jwt_utils import generate_access_token
 
 
 class LoginRateThrottle(AnonRateThrottle):
@@ -83,6 +88,43 @@ def login(request):
         result,
         status=status.HTTP_200_OK
     )    
+
+
+@api_view(["POST"])
+@authentication_classes([])
+def refresh_access_token(request):
+    refresh_token = request.data.get("refresh_token")
+    if not refresh_token:
+        return Response(
+            {"error": "Refresh token is required"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    try:
+        payload = jwt.decode(
+            refresh_token,
+            settings.JWT_SECRET_KEY,
+            algorithms=["HS256"]
+        )
+        if payload.get("type") != "refresh":
+            raise jwt.InvalidTokenError("Refresh token required")
+        user_id = ObjectId(payload["user_id"])
+    except (jwt.InvalidTokenError, KeyError, TypeError, InvalidId):
+        return Response(
+            {"error": "Invalid refresh token"},
+            status=status.HTTP_401_UNAUTHORIZED
+        )
+
+    if not db["users"].find_one({"_id": user_id}, {"_id": 1}):
+        return Response(
+            {"error": "User not found"},
+            status=status.HTTP_401_UNAUTHORIZED
+        )
+
+    return Response(
+        {"access_token": generate_access_token(user_id)},
+        status=status.HTTP_200_OK
+    )
     
     
 @api_view(["GET"])
