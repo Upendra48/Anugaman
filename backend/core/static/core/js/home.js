@@ -5,17 +5,19 @@
         boardId: "",
         columns: [],
         jobs: [],
-        draggedJobId: ""
+        draggedJobId: "",
+        resumeObjectUrl: "",
+        detailsRequestId: 0
       };
       const byId = (id) => document.getElementById(id);
       const columnColors = [
-        "#06b6d4",
-        "#a833ed",
-        "#08bf5b",
-        "#efb000",
-        "#fb303f",
-        "#4f46e5",
-        "#64748b"
+        "#347b6c",
+        "#426d7e",
+        "#5d754a",
+        "#866734",
+        "#a64e51",
+        "#586d8c",
+        "#596960"
       ];
 
       class ApiError extends Error {
@@ -51,25 +53,35 @@
       async function api(path, options = {}) {
         const headers = { Accept: "application/json" };
         if (state.token) headers.Authorization = `Bearer ${state.token}`;
-        if (options.body !== undefined) headers["Content-Type"] = "application/json";
+        const isFormData = options.body instanceof FormData;
+        if (options.body !== undefined && !isFormData) headers["Content-Type"] = "application/json";
         const response = await fetch(path, {
           method: options.method || "GET",
           headers,
-          body: options.body === undefined ? undefined : JSON.stringify(options.body)
+          body: options.body === undefined
+            ? undefined
+            : isFormData ? options.body : JSON.stringify(options.body)
         });
-        const payload = await response.json().catch(() => null);
+        const payload = options.responseType === "blob"
+          ? null
+          : await response.json().catch(() => null);
         if (!response.ok) {
-          const error = new ApiError(messageFrom(payload, response.status), response.status);
+          const errorPayload = options.responseType === "blob"
+            ? await response.json().catch(() => null)
+            : payload;
+          const error = new ApiError(messageFrom(errorPayload, response.status), response.status);
           if (response.status === 401 && state.token && path !== "/api/login/") {
             signOut(false);
             notify("Your session expired. Please sign in again.", "error");
           }
           throw error;
         }
-        return payload;
+        return options.responseType === "blob" ? response.blob() : payload;
       }
 
       function signOut(showMessage = true) {
+        state.detailsRequestId += 1;
+        releaseResumePreview();
         state.token = null;
         state.boardId = "";
         state.columns = [];
@@ -285,8 +297,9 @@
         const card = document.createElement("article");
         card.className = "job-card";
         card.draggable = true;
+        card.tabIndex = 0;
         card.dataset.jobId = job._id;
-        card.setAttribute("aria-label", `${job.title} at ${job.company}. Drag to move.`);
+        card.setAttribute("aria-label", `View details for ${job.title} at ${job.company}.`);
 
         const title = document.createElement("h3");
         title.textContent = job.title;
@@ -311,6 +324,12 @@
           salary.textContent = `Salary: ${job.salary}`;
           card.append(salary);
         }
+        if (job.has_resume) {
+          const resumeBadge = document.createElement("span");
+          resumeBadge.className = "job-resume-badge";
+          resumeBadge.textContent = "Resume attached";
+          card.append(resumeBadge);
+        }
 
         const menu = document.createElement("details");
         menu.className = "card-menu";
@@ -333,6 +352,15 @@
         menu.append(summary, actions);
         card.append(menu);
 
+        card.addEventListener("click", (event) => {
+          if (event.target instanceof Element && event.target.closest(".card-menu")) return;
+          showDetails(job._id);
+        });
+        card.addEventListener("keydown", (event) => {
+          if (event.target !== card || (event.key !== "Enter" && event.key !== " ")) return;
+          event.preventDefault();
+          showDetails(job._id);
+        });
         card.addEventListener("dragstart", (event) => {
           state.draggedJobId = job._id;
           card.classList.add("dragging");
@@ -414,11 +442,57 @@
         renderOverviewList(byId("recentList"), recent.map((item) => [`${item.title} · ${item.company}`, item.status]), "No applications yet.");
       }
 
+      function releaseResumePreview() {
+        if (state.resumeObjectUrl) URL.revokeObjectURL(state.resumeObjectUrl);
+        state.resumeObjectUrl = "";
+        byId("resumePreview").removeAttribute("src");
+        byId("resumePreview").hidden = true;
+        byId("resumeOpenLink").removeAttribute("href");
+        byId("resumeOpenLink").hidden = true;
+      }
+
       async function showDetails(jobId) {
+        const requestId = ++state.detailsRequestId;
+        releaseResumePreview();
         try {
           const job = await api(`/api/jobs/${encodeURIComponent(jobId)}/`);
-          byId("detailsContent").textContent = JSON.stringify(job, null, 2);
+          if (requestId !== state.detailsRequestId) return;
+
+          byId("detailsHeading").textContent = `${job.title} at ${job.company}`;
+          const content = byId("detailsContent");
+          content.replaceChildren();
+          [
+            ["Company", job.company],
+            ["Location", job.location],
+            ["Salary", job.salary],
+            ["Status", job.status],
+            ["Description", job.description]
+          ].forEach(([label, value]) => {
+            if (!value) return;
+            const item = document.createElement("div");
+            item.className = "job-detail-item";
+            if (label === "Description") item.classList.add("job-detail-item--wide");
+            const term = document.createElement("dt");
+            term.textContent = label;
+            const description = document.createElement("dd");
+            description.textContent = value;
+            item.append(term, description);
+            content.append(item);
+          });
+          byId("resumeSection").hidden = !job.has_resume;
           byId("detailsDialog").showModal();
+          if (job.has_resume) {
+            const resume = await api(
+              `/api/jobs/${encodeURIComponent(jobId)}/resume/`,
+              { responseType: "blob" }
+            );
+            if (requestId !== state.detailsRequestId) return;
+            state.resumeObjectUrl = URL.createObjectURL(resume);
+            byId("resumePreview").src = state.resumeObjectUrl;
+            byId("resumePreview").hidden = false;
+            byId("resumeOpenLink").href = state.resumeObjectUrl;
+            byId("resumeOpenLink").hidden = false;
+          }
         } catch (error) {
           notify(error.message, "error");
         }
@@ -492,17 +566,20 @@
         event.preventDefault();
         const formElement = event.currentTarget;
         const form = new FormData(formElement);
+        const body = new FormData();
+        ["title", "company", "column_id"].forEach((name) => {
+          body.append(name, form.get(name));
+        });
+        ["location", "salary", "description"].forEach((name) => {
+          const value = form.get(name);
+          if (value) body.append(name, value);
+        });
+        const resume = form.get("resume");
+        if (resume && resume.size > 0) body.append("resume", resume);
         try {
           await api("/api/jobs/", {
             method: "POST",
-            body: {
-              title: form.get("title"),
-              company: form.get("company"),
-              location: form.get("location") || null,
-              salary: form.get("salary") || null,
-              description: form.get("description") || null,
-              column_id: form.get("column_id")
-            }
+            body
           });
           byId("createDialog").close();
           formElement.reset();
@@ -576,6 +653,10 @@
       byId("cancelEdit").addEventListener("click", () => byId("editDialog").close());
       byId("cancelMove").addEventListener("click", () => byId("moveDialog").close());
       byId("closeDetails").addEventListener("click", () => byId("detailsDialog").close());
+      byId("detailsDialog").addEventListener("close", () => {
+        state.detailsRequestId += 1;
+        releaseResumePreview();
+      });
 
       if (state.token) {
         loadWorkspace().catch((error) => {

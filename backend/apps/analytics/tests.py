@@ -65,3 +65,7 @@ class DashboardServiceTests(unittest.TestCase):
             {'$match': {'user_id': user_id_value}},
         )
         self.assertEqual(find_jobs.call_args.args[0], {'user_id': user_id_value})
+        self.assertEqual(
+            find_jobs.call_args.args[1],
+            {'_id': 1, 'title': 1, 'company': 1, 'status': 1},
+        )

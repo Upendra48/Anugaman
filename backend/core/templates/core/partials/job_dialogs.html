@@ -7,6 +7,10 @@
       <label>Salary<input name="salary" type="number" min="0" step="1"></label>
       <label>Board column<select id="createColumn" name="column_id" required></select></label>
       <label>Description<textarea name="description"></textarea></label>
+      <label>Resume (PDF, max 5 MiB)
+        <input name="resume" type="file" accept=".pdf,application/pdf">
+        <span class="field-help">Optional. Attach the resume used for this application.</span>
+      </label>
       <div class="dialog-actions">
         <button id="cancelCreate" class="secondary" type="button">Cancel</button>
         <button type="submit">Save application</button>
@@ -43,8 +47,28 @@
     </form>
   </dialog>
 
-  <dialog id="detailsDialog">
-    <h3>Application details</h3>
-    <pre id="detailsContent"></pre>
-    <div class="dialog-actions"><button id="closeDetails" class="secondary" type="button">Close</button></div>
+  <dialog id="detailsDialog" class="details-dialog">
+    <header class="details-dialog-header">
+      <div class="details-dialog-intro">
+        <span class="details-eyebrow">APPLICATION DETAILS</span>
+        <h3 id="detailsHeading">Application details</h3>
+      </div>
+      <button id="closeDetails" class="details-close" type="button" aria-label="Close application details">×</button>
+    </header>
+    <div class="details-dialog-body">
+      <dl id="detailsContent" class="job-details"></dl>
+      <section id="resumeSection" class="resume-section" hidden>
+        <div class="resume-heading">
+          <div class="resume-title">
+            <span class="resume-file-type" aria-hidden="true">PDF</span>
+            <span class="resume-copy">
+              <h4>Resume used</h4>
+              <span>Attached to this application</span>
+            </span>
+          </div>
+          <a id="resumeOpenLink" class="resume-open-link" target="_blank" rel="noopener" hidden>Open PDF ↗</a>
+        </div>
+        <iframe id="resumePreview" title="Attached resume PDF" hidden></iframe>
+      </section>
+    </div>
   </dialog>

@@ -4,15 +4,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f7fb">
+  <meta name="theme-color" content="#f4f7f5">
   <title>{% block title %}Anugaman | Job tracker{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'core/images/anugaman-icon.svg' %}">
   <link rel="stylesheet" href="{% static 'core/css/app.css' %}">
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="{% url 'home' %}">
-      <span class="brand-mark" aria-hidden="true">A</span>
-      <span class="brand-name">Anugaman</span>
+      <img class="brand-logo" src="{% static 'core/images/anugaman-logo.svg' %}" alt="Anugaman">
     </a>
     <nav class="top-actions" aria-label="Account actions">
       {% block top_actions %}{% endblock %}
