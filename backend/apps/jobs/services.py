@@ -162,7 +162,7 @@ def get_jobs(user_id, page = 1, limit =10, search = None, status_filter = None):
         }
     }    
 
-def update_job(job_id, data, user_id):
+def update_job(job_id, data, user_id, resume_pdf=None, remove_resume=False):
     
     job = jobs_collection.find_one({
         '_id': ObjectId(job_id),
@@ -175,20 +175,29 @@ def update_job(job_id, data, user_id):
     update_data = {
         'title': data.get('title', job['title']),
         'company': data.get('company', job['company']),
-        'location': data.get('location', job.get('location')),
-        'salary': data.get('salary', job.get('salary')),
-        'description': data.get('description', job.get('description')),
+        'location': (data.get('location') or None)
+            if 'location' in data else job.get('location'),
+        'salary': (data.get('salary') or None)
+            if 'salary' in data else job.get('salary'),
+        'description': (data.get('description') or None)
+            if 'description' in data else job.get('description'),
     }  
-    
-    jobs_collection.update_one(
-        {'_id': ObjectId(job_id)},
-        {'$set': update_data}
-    )
+    update_operations = {'$set': update_data}
+    if resume_pdf is not None:
+        update_data['has_resume'] = True
+        update_data['resume_pdf'] = resume_pdf
+    elif remove_resume:
+        update_data['has_resume'] = False
+        update_operations['$unset'] = {'resume_pdf': ''}
+
+    job_filter = {
+        '_id': ObjectId(job_id),
+        'user_id': str(user_id),
+    }
+    jobs_collection.update_one(job_filter, update_operations)
 
     updated_job = jobs_collection.find_one(
-        {
-            '_id': ObjectId(job_id)
-        },
+        job_filter,
         {'resume_pdf': 0}
     )
     

@@ -20,13 +20,21 @@
 
   <dialog id="editDialog">
     <h3>Edit application</h3>
-    <form id="editJobForm" class="form-stack">
+    <form id="editJobForm" class="form-stack" enctype="multipart/form-data">
       <input name="job_id" type="hidden">
       <label>Job title<input name="title" required maxlength="160"></label>
       <label>Company<input name="company" required maxlength="160"></label>
       <label>Location<input name="location" maxlength="160"></label>
       <label>Salary<input name="salary" type="number" min="0" step="1"></label>
       <label>Description<textarea name="description"></textarea></label>
+      <label>Resume (PDF, max 5 MiB)
+        <input name="resume" type="file" accept=".pdf,application/pdf">
+        <span id="editResumeStatus" class="field-help"></span>
+      </label>
+      <label id="removeResumeOption" class="checkbox-label" hidden>
+        <input name="remove_resume" type="checkbox" value="true">
+        Remove the currently attached resume
+      </label>
       <div class="dialog-actions">
         <button id="cancelEdit" class="secondary" type="button">Cancel</button>
         <button type="submit">Save changes</button>

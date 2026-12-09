@@ -40,6 +40,11 @@ the job document's `resume_pdf` field in MongoDB. PyMongo encodes those Python
 bytes as BSON binary data. The file is embedded in the job document; it is not
 stored in GridFS, a local media directory, or a separate file service.
 
+When editing an application, a new optional `resume` PDF replaces the
+currently attached file. Omitting the file keeps the existing resume; send
+`remove_resume=true` with a multipart update to delete it. Replacement uploads
+use the same PDF signature and 5 MiB validation as creation.
+
 Job list and detail responses return only the `has_resume` flag, not the PDF
 bytes. The binary field is excluded from normal job queries so listing jobs
 doesn't load the file contents. To view a resume, the browser requests
@@ -115,10 +120,12 @@ The job list accepts `page`, `limit`, `search` (matches title or company), and
 `status` query parameters. To create a job, provide `title`, `company`, and
 `column_id`; `location`, `salary`, and `description` are optional. The create
 endpoint accepts `multipart/form-data` when attaching the optional `resume`
-file. Resume uploads must have a `.pdf` filename and PDF signature and must not
-exceed 5 MiB. The returned job includes `has_resume`; retrieve the file through
-the authenticated resume endpoint. Job details in the UI show the attached PDF
-in a preview.
+file. `PUT` and `PATCH` updates may also use `multipart/form-data` to replace
+the optional `resume`; include `remove_resume=true` to delete an existing
+resume, or omit both fields to leave it unchanged. Resume uploads must have a
+`.pdf` filename and PDF signature and must not exceed 5 MiB. The returned job
+includes `has_resume`; retrieve the file through the authenticated resume
+endpoint. Job details in the UI show the attached PDF in a preview.
 
 Move a job with a JSON body such as:
 

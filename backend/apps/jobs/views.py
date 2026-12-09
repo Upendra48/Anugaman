@@ -75,10 +75,26 @@ def job_resume_view(request, job_id):
 
 
 def _update_job_response(request, job_id):
-    job = update_job(job_id, request.data, request.user['_id'])
-    if not job:
+    resume_file = request.FILES.get('resume')
+    resume_error = validate_resume_pdf(resume_file)
+    if resume_error:
+        return Response(
+            {'success': False, 'error': {'resume': resume_error}},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    resume_pdf = resume_file.read() if resume_file else None
+    remove_resume = request.data.get('remove_resume') in ('true', '1', 'on')
+    result = update_job(
+        job_id,
+        request.data,
+        request.user['_id'],
+        resume_pdf=resume_pdf,
+        remove_resume=remove_resume,
+    )
+    if isinstance(result, tuple) or not result:
         return Response({'error': 'Job not found'}, status=status.HTTP_404_NOT_FOUND)
-    return Response(job, status=status.HTTP_200_OK)
+    return Response(result, status=status.HTTP_200_OK)
 
 
 def _delete_job_response(request, job_id):
