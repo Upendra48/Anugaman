@@ -506,6 +506,12 @@
         form.elements.location.value = job.location || "";
         form.elements.salary.value = job.salary ?? "";
         form.elements.description.value = job.description || "";
+        form.elements.resume.value = "";
+        form.elements.remove_resume.checked = false;
+        byId("editResumeStatus").textContent = job.has_resume
+          ? "A resume is attached. Choose a PDF to replace it."
+          : "No resume is attached. You can optionally add one.";
+        byId("removeResumeOption").hidden = !job.has_resume;
         byId("editDialog").showModal();
       }
 
@@ -592,24 +598,32 @@
 
       byId("editJobForm").addEventListener("submit", async (event) => {
         event.preventDefault();
-        const form = new FormData(event.currentTarget);
+        const formElement = event.currentTarget;
+        const form = new FormData(formElement);
+        const body = new FormData();
+        ["title", "company", "location", "salary", "description"].forEach((name) => {
+          body.append(name, form.get(name));
+        });
+        const resume = form.get("resume");
+        if (resume && resume.size > 0) body.append("resume", resume);
+        if (form.get("remove_resume")) body.append("remove_resume", "true");
         const jobId = form.get("job_id");
         try {
           await api(`/api/jobs/${encodeURIComponent(jobId)}/`, {
             method: "PATCH",
-            body: {
-              title: form.get("title"),
-              company: form.get("company"),
-              location: form.get("location") || null,
-              salary: form.get("salary") || null,
-              description: form.get("description") || null
-            }
+            body
           });
           byId("editDialog").close();
+          formElement.reset();
           notify("Application updated.", "success");
           await refreshWorkspace();
         } catch (error) {
           notify(error.message, "error");
+        }
+      });
+      byId("editJobForm").elements.resume.addEventListener("change", (event) => {
+        if (event.currentTarget.files.length) {
+          byId("editJobForm").elements.remove_resume.checked = false;
         }
       });
 

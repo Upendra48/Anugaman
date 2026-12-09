@@ -290,6 +290,8 @@
     .auth-panel .auth-switch { margin: 16px 0 0; text-align: center; }
     .form-stack { display: grid; gap: 14px; }
     .field-help { color: var(--muted); font-size: .78rem; font-weight: 400; }
+    .checkbox-label { display: flex; align-items: center; gap: 9px; font-weight: 500; }
+    .checkbox-label input { width: auto; margin: 0; accent-color: var(--brand); }
     .workspace-head {
       display: flex;
       align-items: center;
